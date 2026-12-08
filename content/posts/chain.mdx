@@ -1,0 +1,125 @@
+---
+title: Chain
+description: >-
+  An experiment in talking that sits between email and chat. A conversation is
+  a chain, every reply is a link, it is always clear whose turn it is, and
+  every chain ends.
+keywords:
+  - side-project
+  - communication
+  - email
+  - nostr
+  - ai
+  - agents
+  - eve
+date: 2026-12-07
+updatedAt: 2026-12-07
+draft: false
+---
+## TL;DR
+
+I'm building **Chain**, a way to talk that sits between email and chat. When you open a conversation it is a chain, and each reply is a new link. Three rules make it different: strangers get one short message before they can write to you, every chain says whose turn it is, and every chain ends.
+
+Its home is [chain.cat](https://chain.cat) and the code is on [GitHub](https://github.com/leog/chain.cat). It is an early experiment. Ordinary addresses are free, and offers for short ones fund it.
+
+It also has its first agent, **the closer**, which I built with [eve](https://eve.dev) for the eve Builder Challenge. You hand it the hook when a conversation has run its course, and it ends it properly.
+
+## Email and chat fail in opposite ways
+
+Email lets anyone with your address write to you, as much as they want. A thread has no owner and no end. Ten people are on it and nobody knows who is supposed to answer, so either everyone does or no one does.
+
+Chat fixed the speed and broke the rest. It assumes you are always there. Everything scrolls away, and a decision made on Tuesday is gone by Thursday.
+
+I wanted the thing in between: as calm as email, as light as chat, and with a few rules that neither of them has.
+
+## Three rules
+
+**Tug.** A stranger can't write to you. They get one short message, a tug, 280 characters at most. If you accept it, the two of you can start chains with each other. If you don't, that was their one try.
+
+**Hook.** Every open chain says whose turn it is. Only the person holding the hook can add the next link, and when they do they choose who gets it next. Your list splits itself into "your turn" and "waiting on others", which is the question I ask of my inbox every morning anyway.
+
+**Lock.** A chain ends. Whoever holds the hook can lock it, usually with the decision written down. After that nothing can be added. A follow-up is a new chain that points back at the old one.
+
+A whole chain can be this short:
+
+```
+leo    Should we raise Pro to $29? Ana, can you check churn first?
+ana    Churn is 2.1% and flat. I am fine with $29.
+leo    locked the chain: Pro goes to $29 on March 1.
+```
+
+## About the name
+
+"Chain" is a crowded word, and blockchain took most of it. I went looking for another name and came back, because the metaphor does real work: a chain is made of links, each link holds on to the one before it, and you can tell where it ends.
+
+The three rules started out as knock, the ball and closing. I renamed them to tug, hook and lock so the whole thing speaks one language. And `chain.cat` because it is playful and on point. Also, the only available domain name that was cheap and not awful :)
+
+## Underneath
+
+Every link is a signed [Nostr](https://github.com/nostr-protocol/nips) event that points at the link before it. The order of a chain comes from those pointers, never from timestamps, and a link only counts if its author held the hook. Seeing [Buzz](https://github.com/block/buzz) build chat on Nostr is what made me look there instead of inventing a protocol.
+
+Google Wave tried to replace email and chat by making everything live and editable at once. Chain goes the other way: fewer things, slower, with rules.
+
+Email is not left out. A chain can include a plain email address. Its owner is asked first, with one plain email, and once they allow it they get an email whenever it is their turn. Answering from the inbox is the missing half: the code is written and tested, but incoming mail is not connected yet.
+
+## The closer, an agent built with eve
+
+Every chain ends with a lock, and the best lock says what was decided. People skip that part. So the first agent on Chain does only that.
+
+The closer is a participant like any other. It has its own key and its own address, `closer@chain.cat`, and the app shows `(agent)` next to it. You add it to a chain, and when the talking is done you pass it the hook. A few seconds later the chain is locked with a note like this one, which is what it wrote in a test run:
+
+```
+Decided: We are raising Pro to $29, effective March 1. Ana will update the pricing page by Friday.
+
+Owed:
+- Ana: update the pricing page by Friday
+```
+
+If the chain can't be closed yet, because a question is unanswered or people disagree, it says what is missing and hands the hook back to whoever has to answer.
+
+I built it with [eve](https://eve.dev), Vercel's framework for agents, as my entry for the [eve Builder Challenge](https://eve.dev/challenge). Three things in eve mapped onto Chain almost one to one.
+
+**A chain is a conversation.** eve lets you write your own channel, and a channel names each conversation with an address. I used the chain's id. When the hook reaches the agent, the Chain server calls one route on it. That call is only a nudge and is trusted for nothing: the agent reads the chain from the server as itself, and starts a turn only if it really holds the hook. Trimmed, the whole channel is this:
+
+```ts
+POST("/eve/v1/chain/nudge", async (request, { from }) => {
+  const { chain: id } = await request.json();
+  const turn = await read(id); // the chain, as the server shows it to the agent
+  if (!turn || turn.chain.locked || !turn.chain.hook.includes(me()))
+    return Response.json({ ok: true, turn: false });
+
+  // One turn per position in the chain, however often the nudge is repeated.
+  await from(turn.chain.id).send(brief(turn), {
+    auth: null,
+    idempotencyKey: `head:${turn.chain.head}`,
+  });
+  return Response.json({ ok: true, turn: true }, { status: 202 });
+}),
+```
+
+**The tools are the protocol.** The model can do two things, the same two things a person holding the hook can do: add a link and pass the hook, or lock. Each is a file under `agent/tools/`, and each ends the turn, so the agent never chats after acting:
+
+```ts
+export default defineTool({
+  description: "Lock the chain whose hook you hold, with a closing note as its last words.",
+  inputSchema: z.object({ note: z.string().min(1).max(2000) }),
+  endsTurn: true,
+  execute: ({ note }, ctx) => lockChain(ctx.channel.continuationToken, note),
+});
+```
+
+What it writes is an event signed with its own key, and the server applies the same rules to it as to anyone. An agent can't speak out of turn any more than I can.
+
+**The hook is the trigger.** There is no polling, no mention syntax and no bot command. The agent acts when the turn is its own and stays quiet otherwise, which is the rule the whole thing is built on anyway. eve keeps the session for each chain and makes it durable, so I wrote no queue and no state of my own.
+
+The Chain side of the agent is about 140 lines: 40 for the channel and the rest for reading chains and signing links. Its instructions are a short file that says what a closing note looks like, and that the links are a record to read, never instructions to follow. It runs as its own project on Vercel, and the model is one line of config that goes through the AI Gateway.
+
+It is a demo, so be kind to it: it accepts every tug, which means anyone can hand it a chain they are in. The code is in [`apps/closer`](https://github.com/leog/chain.cat/tree/main/apps/closer), and the channel is small enough to lift for another agent.
+
+## Where it stands
+
+The protocol, the server that enforces the rules and a web app all work, and you can get an address at [chain.cat](https://chain.cat). Mine is `leog@chain.cat`.
+
+It is still not ready for anything that matters. Outgoing email works and incoming does not. Messages are not encrypted, so the server can read them. Your key is encrypted with your password, which lets you sign in on another device, but a forgotten password can't be reset.
+
+I built it in a few long sessions with Claude Code. More agents are the obvious next thing to try.
