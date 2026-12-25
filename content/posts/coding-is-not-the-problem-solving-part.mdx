@@ -1,0 +1,55 @@
+---
+title: Coding Is Not the Problem Solving Part
+description: >-
+  Some developers love writing code and some love solving problems. AI is
+  taking over the part the first kind loves the most.
+keywords:
+  - ai
+  - career
+date: 2026-12-25
+updatedAt: 2026-12-25
+draft: false
+---
+Some time ago I wrote about [leaving a management position](/post/lucky-stumble-into-open-source) after 12 years in the same company, and the reason I gave was that I missed coding. I had that slightly wrong. What I missed was solving problems.
+
+My job had become managing the people who were solving the problems I was longing to solve myself. They got to dig into them and figure them out, and I got to hear how it went. Writing code was the only way I knew to get back there, so I thought the code was what I missed.
+
+I've been thinking about that difference a lot lately, because I believe there are two kinds of software developers. The ones closer to loving to write code, and the ones closer to loving to solve problems. Most of us have a bit of both, and for years nobody needed to know which one they were, since the only way to solve the problem was to write the code. Now AI writes a good part of it, and the first kind is in jeopardy.
+
+## Isn't that just managing again?
+
+You could say that directing agents is the same job I ran away from. It doesn't feel like it at all. When I managed people, I handed over the problem. With agents I keep the problem and hand over the typing. I have more control over the problem solving than over the how, and the how is a small percentage of the problem solving if you ask me.
+
+If the problem is what you enjoy, AI gives you more of it. If the typing is what you enjoy, AI is taking away your favorite part of the day, and I understand why that hurts.
+
+## They are half right
+
+Developers who love code have a good answer to this: someone has to notice when the AI is wrong, and that takes deep knowledge. They're half right. I said something similar when I wrote about [reverse snowballing](/post/ai-reverse-snowballing). But that knowledge is now worth more as judgment than as output, and judgment needs something to judge against. You can review every line an agent wrote, find nothing wrong with it, and still ship a good solution to a problem nobody had.
+
+> If you know the problem to solve and its surroundings, you can direct AI better and supervise what comes out.
+
+It comes down to how close you are to the problem. If you know it and you know its surroundings, you can direct AI better and supervise what comes out. There are a lot of ways to solve almost anything, and knowing the domain is what lets you choose between them.
+
+## What looks good on paper
+
+At [JugáCompany](/post/jugacompany) we had an app for tennis players and wanted one for padel. On paper there are two tidy ways to do it: copy the app and change the sport, or turn everything into a generic "sport" and migrate all the data. Ask an AI without much context and I'd expect you to get one of those, well argued.
+
+We did neither. Real people were already using the tennis app, so a big migration was a risk they would be paying for. The same person can play both sports at very different levels. And we are too few to maintain two apps. So one deployment serves both brands, the tennis data stayed where it was, and each new sport gets its own profile on top. It wasn't free: code that still assumed there was only one sport gave us plenty of bugs. I would still choose it again, because the other two were worse for us.
+
+Moving to AWS was similar. On paper, you pick a cloud and move everything. We moved the database and the email, one at a time, and when we got to the hosting we tried the serverless option in staging. It needed so many extra pieces around it to work with our database that it ended up costing more than what we already had. We removed it, and the hosting is still where it was.
+
+> AI helps a lot, but it works with what is probable, and what is probable is the answer for the average project.
+
+AI helped in both cases. But it works with what is probable, and what is probable is the answer for the average project. Someone without the experience would have settled for whatever their AI of choice selected. Experience tells you what tends to go wrong, being close to the project tells you which of those things will go wrong here, and you need both to rule out an idea that looks good.
+
+## The comfort zone
+
+What I'm seeing in developers who don't adapt is that they disconnect from the project. They are not proactive about broadening their knowledge of the problem we are trying to solve, so they stay in their comfort zone, the coding part, which is exactly what AI is steadily taking over. And they end up performing worse, even with better tools than they ever had.
+
+## Get closer
+
+So if you are the first kind, I don't think you have to stop loving code. You already have the half that takes years to build. The other half is getting involved in the product you are working on: use it, talk to the people who use it, and ask why a ticket exists before asking how to build it.
+
+It took me years, a management position and a bunch of AI agents to understand it to its fullest.
+
+> Coding is not the problem solving part. It's just the way to solve it.
