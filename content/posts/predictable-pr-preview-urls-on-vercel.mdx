@@ -9,8 +9,8 @@ keywords:
   - github-actions
   - ci
   - open-source
-date: 2026-09-20
-updatedAt: 2026-09-20
+date: 2026-12-25
+updatedAt: 2026-12-25
 draft: false
 ---
 ## TL;DR
@@ -61,7 +61,9 @@ echo "auth=https://auth.pr-${PR_NUM}.${HOST}" >> $GITHUB_OUTPUT
 
 ## The workflow that makes it real
 
-Vercel's GitHub integration creates a GitHub *deployment* per project and updates its status as the build progresses. The environment name is `Preview – app`, `Preview – auth`, and so on. So the workflow triggers on `deployment_status` and only runs for environments starting with `Preview`:
+Previews in Props.to are opt-in: a PR gets them when it carries the `preview` label. A small companion workflow, [`preview_label.yaml`](https://github.com/propsto/props.to/blob/main/.github/workflows/preview_label.yaml), asks Vercel's API for one deployment per project when the label is added and on every push after that. The label decides whether the URL exists, never what it is.
+
+For each of those, Vercel creates a GitHub *deployment* and updates its status as the build progresses. The environment name is `Preview – app`, `Preview – auth`, and so on. So the workflow triggers on `deployment_status` and only runs for environments starting with `Preview`:
 
 ```yaml title="process_preview_deployment.yaml"
 on: [deployment_status]
@@ -75,10 +77,11 @@ Then it does five things:
 
 1. **Extract the project name** from the environment string. The last word of `Preview – app` is `app`. That's used both as the subdomain and to pick the right project ID from repository variables (`VERCEL_APP_PROJECT_ID`, `VERCEL_AUTH_PROJECT_ID`, ...).
 
-2. **Find the PR** for the deployed commit. Deployment events don't carry a PR number, but the GitHub API does:
+2. **Find the PR** for the deployed commit. Deployment events don't carry a PR number, but the GitHub API can look it up. With stacked branches a commit can belong to several PRs, so prefer the one it heads:
 
    ```bash
-   gh api repos/${{ github.repository }}/commits/$DEPLOYMENT_SHA/pulls --jq '.[] | .number'
+   gh api repos/${{ github.repository }}/commits/$DEPLOYMENT_SHA/pulls \
+     --jq "(map(select(.head.sha == \"$DEPLOYMENT_SHA\")) + .)[0].number // empty"
    ```
 
 3. **Compute the alias** as `{project}.pr-{N}.{PROPSTO_HOST}`.
@@ -97,6 +100,6 @@ Repository setup is four variables and one secret: `PROPSTO_HOST`, `VERCEL_TEAM_
 
 ## What this buys you
 
-Every new PR in Props.to gets three stable, HTTPS, mutually-aware preview URLs within a minute of the build finishing, and nobody had to look anything up. The E2E workflow waits for both `app` and `auth` previews to answer, runs the suites against them and reports back on the same PR. An agent asked to "check PR 42" can go straight to the browser.
+Every PR labelled `preview` in Props.to gets three stable, HTTPS, mutually-aware preview URLs within a minute of the build finishing, and nobody had to look anything up. The E2E workflow waits for both `app` and `auth` previews to answer, runs the suites against them and reports back on the same PR. An agent asked to "check PR 42" can go straight to the browser.
 
 The generalisation is the tip: whenever an agent would need to ask a service for an ID, a URL or a name, see if you can make that value a pure function of something it already has. PR numbers, commit SHAs, branch names and package names are all excellent seeds.
