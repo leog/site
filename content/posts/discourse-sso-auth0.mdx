@@ -111,7 +111,7 @@ The important fields are:
 
 The following ones are just to customize how SSO information from Auth0 can override Discourse information. I suggest enabling **verbose sso logging** so you can debug better any potential issues related to SSO.
 
-> **Note: The rule you create to handle this flow will execute and then as the authentication attempt will stop there (no call to /continue?state=STATE_ID will happen), no other subsequent rule will execute, so mind the order of the rules.**
+**Note: The rule you create to handle this flow will execute and then as the authentication attempt will stop there (no call to /continue?state=STATE_ID will happen), no other subsequent rule will execute, so mind the order of the rules.**
 
 Hope it helps someone as lost as I was!
 

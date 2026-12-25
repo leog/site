@@ -122,7 +122,7 @@ export const mdxComponents = {
   ),
   blockquote: ({ children, ...rest }: BlockquoteProps) => (
     <blockquote
-      className="ml-[0.075em] border-l-3 border-gray-300 pl-4 text-gray-700"
+      className="my-8 border-l-3 border-neon pl-4 text-2xl font-medium"
       {...rest}
     >
       {children}

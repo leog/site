@@ -25,6 +25,14 @@ const truncate = (value: string, max = 200) => {
   return `${value.slice(0, max - 1).trimEnd()}…`;
 };
 
+// ponytail: line match, would also catch "> " inside a code fence
+const firstQuote = (mdx = "") =>
+  mdx
+    .match(/^> .+(?:\n> .+)*/m)?.[0]
+    .replace(/^> /gm, "")
+    .replace(/\s+/g, " ")
+    .replace(/[*_`]/g, "");
+
 export default async function Image({
   params,
 }: {
@@ -38,6 +46,8 @@ export default async function Image({
     post?.description ??
     "Thoughts from Leo Giovanetti on product, engineering, and leadership.";
   const excerpt = truncate(excerptSource.replace(/\s+/g, " ").trim());
+
+  const quote = firstQuote(await post?.content());
 
   return new ImageResponse(
     <div
@@ -70,29 +80,45 @@ export default async function Image({
           display: "flex",
           flexDirection: "column",
           gap: 24,
-          maxWidth: "820px",
+          maxWidth: quote ? "1040px" : "820px",
         }}
       >
         <div
           style={{
             display: "flex",
-            fontSize: 56,
+            fontSize: quote ? 32 : 56,
             fontWeight: 600,
             lineHeight: 1.1,
+            color: quote ? muted : foreground,
           }}
         >
           {title}
         </div>
-        <div
-          style={{
-            display: "flex",
-            fontSize: 30,
-            lineHeight: 1.4,
-            color: muted,
-          }}
-        >
-          {excerpt}
-        </div>
+        {quote ? (
+          <div
+            style={{
+              display: "flex",
+              fontSize: 54,
+              fontWeight: 600,
+              lineHeight: 1.2,
+              borderLeft: `8px solid ${neon}`,
+              paddingLeft: 32,
+            }}
+          >
+            {truncate(quote, 160)}
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "flex",
+              fontSize: 30,
+              lineHeight: 1.4,
+              color: muted,
+            }}
+          >
+            {excerpt}
+          </div>
+        )}
       </div>
       <div
         style={{
